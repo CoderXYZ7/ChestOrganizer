@@ -572,9 +572,14 @@ public final class SortJob {
             if (!carrier.isEmpty()) {
                 int n = carrier.totalItems();
                 carrier.release(player);
-                lines.add(Component.literal(n + " items could not be put away and are now in your inventory.")
+                boolean hasDump = storages.values().stream().anyMatch(StorageRef::dump);
+                lines.add(Component.literal(n + " items could not be put away and are now in your inventory."
+                        + (hasDump ? "" : " Tip: mark a storage as a dump (/sorter dump add) so the sorter has room to swap things around."))
                         .withStyle(ChatFormatting.YELLOW));
             }
+            if (mode != Mode.INSTANT && itemsMoved == 0 && !carrier.hasFreeSlot())
+                lines.add(Component.literal("Your inventory is full: free a few slots so you can carry items between storages.")
+                        .withStyle(ChatFormatting.YELLOW));
         }
         if (!unreachable.isEmpty())
             lines.add(Component.literal("Skipped " + unreachable.size() + " storages that could not be reached.")
