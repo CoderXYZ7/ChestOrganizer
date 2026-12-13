@@ -1,0 +1,22 @@
+# Gradle / build
+.gradle/
+build/
+run/
+runs/
+out/
+bin/
+*.class
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+
+# Local-only files
+logfile.log
+testingModFolderPath.md
+extrafiles/
+libs/
