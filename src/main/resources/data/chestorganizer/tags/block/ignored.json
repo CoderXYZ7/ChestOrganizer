@@ -1,0 +1,21 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:hopper",
+    "minecraft:dispenser",
+    "minecraft:dropper",
+    "minecraft:crafter",
+    "minecraft:furnace",
+    "minecraft:blast_furnace",
+    "minecraft:smoker",
+    "minecraft:brewing_stand",
+    "minecraft:chiseled_bookshelf",
+    "minecraft:decorated_pot",
+    "minecraft:jukebox",
+    "minecraft:lectern",
+    "minecraft:campfire",
+    "minecraft:soul_campfire",
+    "minecraft:beehive",
+    "minecraft:bee_nest"
+  ]
+}

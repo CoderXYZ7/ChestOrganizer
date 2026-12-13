@@ -1,105 +1,102 @@
 plugins {
-    id 'eclipse'
-    id 'maven-publish'
-    id 'net.minecraftforge.gradle' version '6.0.+'
+    id 'java-library'
+    id 'idea'
+    id 'net.neoforged.moddev' version '2.0.150'
 }
 
-version = '1.0.0'
-group = 'com.yourmod.chestorganizer'
-archivesBaseName = 'chestorganizer'
+version = mod_version
+group = mod_group_id
 
-java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+base {
+    archivesName = mod_id
+}
 
-println "Java: ${System.getProperty('java.version')} JVM: ${System.getProperty('java.vm.version')} (${System.getProperty('java.vendor')}) Arch: ${System.getProperty('os.arch')}"
-minecraft {
-    mappings channel: 'official', version: '1.20.1'
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
-    copyIdeResources = true
+// ---------------------------------------------------------------------------
+// Baritone is an optional dependency. We compile against its API jar, which is
+// downloaded from the official GitHub release on first build (it is not on a
+// public maven for NeoForge 1.21.1).
+// ---------------------------------------------------------------------------
+def baritoneApiJar = file("libs/baritone-api-neoforge-${baritone_version}.jar")
+def downloadBaritoneApi = tasks.register('downloadBaritoneApi') {
+    description = 'Downloads the Baritone API jar used at compile time.'
+    outputs.file(baritoneApiJar)
+    doLast {
+        baritoneApiJar.parentFile.mkdirs()
+        def url = "https://github.com/cabaletta/baritone/releases/download/v${baritone_version}/baritone-api-neoforge-${baritone_version}.jar"
+        logger.lifecycle("Downloading ${url}")
+        new URL(url).withInputStream { input -> baritoneApiJar.withOutputStream { it << input } }
+    }
+    onlyIf { !baritoneApiJar.exists() }
+}
+tasks.named('compileJava') { dependsOn downloadBaritoneApi }
+
+neoForge {
+    version = project.neo_version
 
     runs {
-        configureEach {
-            workingDirectory project.file('run')
-
-            property 'forge.logging.markers', 'REGISTRIES'
-            property 'forge.logging.console.level', 'debug'
-
-            mods {
-                chestorganizer {
-                    source sourceSets.main
-                }
-            }
-        }
-
         client {
-            property 'forge.enabledGameTestNamespaces', 'chestorganizer'
+            client()
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
-
         server {
-            property 'forge.enabledGameTestNamespaces', 'chestorganizer'
-            args '--nogui'
+            server()
+            programArgument '--nogui'
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+        }
+        gameTestServer {
+            type = 'gameTestServer'
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+        }
+        configureEach {
+            systemProperty 'forge.logging.markers', 'REGISTRIES'
+            logLevel = org.slf4j.event.Level.DEBUG
+        }
+    }
+
+    mods {
+        "${mod_id}" {
+            sourceSet(sourceSets.main)
         }
     }
 }
 
-sourceSets.main.resources { srcDir 'src/generated/resources' }
-
 repositories {
-    maven {
-        // location of the maven that hosts JEI files since 2023
-        name = "Jared's maven"
-        url = "https://maven.blamejared.com/"
-    }
-    maven {
-        // location of the maven for curios
-        url = "https://maven.theillusivec4.top/"
-    }
-    maven {
-        url = "https://maven.leijurv.com"
-    }
+    mavenCentral()
 }
 
 dependencies {
-    minecraft 'net.minecraftforge:forge:1.20.1-47.1.0'
-    // implementation 'cabal.baritone:baritone-api:1.10.1'
-    
-    // Example annotation processor
-    // annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+    compileOnly files(baritoneApiJar)
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
-tasks.named('processResources', ProcessResources).configure {
+test {
+    useJUnitPlatform()
+}
+
+var generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
     var replaceProperties = [
-            minecraft_version: '1.20.1',
-            minecraft_version_range: '[1.20.1,1.21)',
-            forge_version: '47.1.0',
-            forge_version_range: '[47,)',
-            loader_version_range: '[47,)',
-            mod_id: 'chestorganizer',
-            mod_name: 'Chest Organizer',
-            mod_license: 'MIT',
-            mod_version: '1.0.0',
-            mod_authors: 'Dev',
-            mod_description: 'Automates chest organization.',
+            minecraft_version      : minecraft_version,
+            minecraft_version_range: minecraft_version_range,
+            neo_version            : neo_version,
+            neo_version_range      : neo_version_range,
+            loader_version_range   : loader_version_range,
+            mod_id                 : mod_id,
+            mod_name               : mod_name,
+            mod_license            : mod_license,
+            mod_version            : mod_version,
+            mod_authors            : mod_authors,
+            mod_description        : mod_description,
     ]
     inputs.properties replaceProperties
-
-    filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) {
-        expand replaceProperties + [project: project]
-    }
+    expand replaceProperties
+    from 'src/main/templates'
+    into 'build/generated/sources/modMetadata'
 }
-
-tasks.named('jar', Jar).configure {
-    manifest {
-        attributes([
-                "Specification-Title"     : "chestorganizer",
-                "Specification-Vendor"    : "examplemodsareus",
-                "Specification-Version"   : "1", // We are version 1 of ourselves
-                "Implementation-Title"    : project.name,
-                "Implementation-Version"  : project.jar.archiveVersion,
-                "Implementation-Vendor"   : "examplemodsareus",
-                "Implementation-Timestamp": new Date().format("yyyy-MM-dd'T'HH:mm:ssZ")
-        ])
-    }
-}
+sourceSets.main.resources.srcDir generateModMetadata
+neoForge.ideSyncTask generateModMetadata
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'

@@ -1,0 +1,35 @@
+modLoader="javafml"
+loaderVersion="${loader_version_range}"
+license="${mod_license}"
+issueTrackerURL="https://github.com/CoderXYZ7/ChestOrganizer/issues"
+
+[[mods]]
+modId="${mod_id}"
+version="${mod_version}"
+displayName="${mod_name}"
+authors="${mod_authors}"
+displayURL="https://github.com/CoderXYZ7/ChestOrganizer"
+description='''${mod_description}'''
+
+[[dependencies.${mod_id}]]
+modId="neoforge"
+type="required"
+versionRange="${neo_version_range}"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.${mod_id}]]
+modId="minecraft"
+type="required"
+versionRange="${minecraft_version_range}"
+ordering="NONE"
+side="BOTH"
+
+# Baritone's mod id really is spelled "baritoe". Optional: without it the
+# sorter runs instantly instead of walking you from chest to chest.
+[[dependencies.${mod_id}]]
+modId="baritoe"
+type="optional"
+versionRange="[1.11,)"
+ordering="NONE"
+side="CLIENT"
